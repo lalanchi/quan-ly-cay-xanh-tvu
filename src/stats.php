@@ -1,6 +1,9 @@
 <?php
 require __DIR__ . '/config.php';
-require_login();
+require_admin();
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    log_activity('xem', 'stats', 'all', 'Xem báo cáo thống kê');
+}
 
 $pdo = db();
 $totalTrees = (int) $pdo->query('SELECT COUNT(*) FROM cay_xanh')->fetchColumn();

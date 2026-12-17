@@ -156,9 +156,72 @@ function db(): PDO
     return $pdo;
 }
 
+define('TVU_HOTLINE_DISPLAY', '0294 3855 246');
+define('TVU_HOTLINE_TEL', '02943855246');
+define('TVU_WALKWAY_PHOTO_SOURCE', 'https://www.tvu.edu.vn/tin/phong-su-anh-nang-dong-giua-thien-nhien-khuon-vien-truong-truong-dai-hoc-tra-vinh');
+
+function format_tree_age(?string $plantedDate): string
+{
+    $raw = trim((string) $plantedDate);
+    if ($raw === '') {
+        return '—';
+    }
+    $planted = DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
+    if (!$planted || $planted->format('Y-m-d') !== $raw) {
+        return '—';
+    }
+    $today = new DateTimeImmutable('today');
+    if ($planted > $today) {
+        return 'Chưa đến ngày trồng';
+    }
+    $diff = $planted->diff($today);
+    if ($diff->y > 0) {
+        return $diff->y . ' năm' . ($diff->m > 0 ? ' ' . $diff->m . ' tháng' : '');
+    }
+    if ($diff->m > 0) {
+        return $diff->m . ' tháng' . ($diff->d > 0 ? ' ' . $diff->d . ' ngày' : '');
+    }
+    return $diff->d > 0 ? $diff->d . ' ngày' : 'Hôm nay';
+}
+
+function parse_gps_coordinates(?string $gps): ?array
+{
+    if (!is_string($gps) || !preg_match('/\A(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\z/', trim($gps), $matches)) {
+        return null;
+    }
+    $lat = (float) $matches[1];
+    $lng = (float) $matches[2];
+    if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+        return null;
+    }
+    return [$lat, $lng];
+}
+
 function e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function tvu_asset(string $baseName): string
+{
+    $safeName = preg_replace('/[^a-zA-Z0-9_-]/', '', $baseName) ?? '';
+    foreach (['png', 'jpg', 'jpeg', 'webp', 'svg'] as $ext) {
+        $relativePath = 'assets/' . $safeName . '.' . $ext;
+        if (is_file(__DIR__ . '/' . $relativePath)) {
+            return $relativePath;
+        }
+    }
+    return 'assets/' . $safeName . '.svg';
+}
+
+function tvu_campus_photo(): string
+{
+    return 'https://upload.wikimedia.org/wikipedia/commons/9/9b/%C4%90%E1%BA%A1i_h%E1%BB%8Dc_Tr%C3%A0_Vinh.jpg';
+}
+
+function tvu_walkway_photo(): string
+{
+    return tvu_asset('tvu-green-walkway');
 }
 
 function require_login(): void
@@ -176,6 +239,20 @@ function require_admin(): void
         http_response_code(403);
         exit('Bạn không có quyền thực hiện chức năng này. <a href="index.php">Về trang chủ</a>');
     }
+}
+
+function log_activity(string $action, string $entityType, string $entityId, ?string $details = null): void
+{
+    $actorId = (string) ($_SESSION['user']['ma_nd'] ?? '');
+    if ($actorId === '') {
+        throw new LogicException('Không thể ghi nhật ký khi chưa xác định tài khoản thực hiện.');
+    }
+
+    $statement = db()->prepare(
+        'INSERT INTO nhat_ky_hoat_dong (ma_nd, hanh_dong, doi_tuong, ma_doi_tuong, chi_tiet)
+         VALUES (?, ?, ?, ?, ?)'
+    );
+    $statement->execute([$actorId, $action, $entityType, $entityId, $details]);
 }
 
 function csrf_token(): string

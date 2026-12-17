@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000" role="img" aria-labelledby="tvuOfficialLogoTitle">
+  <title id="tvuOfficialLogoTitle">Logo Đại học Trà Vinh - TVU</title>
+  <defs>
+    <clipPath id="tvuInnerDisc">
+      <circle cx="500" cy="500" r="340"/>
+    </clipPath>
+    <path id="tvuTopTextArc" d="M 122,500 A 378,378 0 1,1 878,500"/>
+    <path id="tvuBottomTextArc" d="M 52,500 A 448,448 0 0,0 948,500"/>
+  </defs>
+
+  <!-- Outer White Seal with Official TVU Blue Rim -->
+  <circle cx="500" cy="500" r="490" fill="#ffffff" stroke="#003688" stroke-width="6"/>
+
+  <!-- Official Perimeter Typography -->
+  <text fill="#003688" font-family="Arial, Segoe UI, Helvetica, sans-serif" font-size="84" font-weight="900" letter-spacing="1.5">
+    <textPath href="#tvuTopTextArc" xlink:href="#tvuTopTextArc" startOffset="50%" text-anchor="middle">ĐẠI HỌC TRÀ VINH</textPath>
+  </text>
+  <text fill="#003688" font-family="Arial, Segoe UI, Helvetica, sans-serif" font-size="76" font-weight="900" letter-spacing="1.5">
+    <textPath href="#tvuBottomTextArc" xlink:href="#tvuBottomTextArc" startOffset="50%" text-anchor="middle">TRA VINH UNIVERSITY</textPath>
+  </text>
+
+  <!-- Inner Blue Disc -->
+  <circle cx="500" cy="500" r="340" fill="#003688"/>
+
+  <g clip-path="url(#tvuInnerDisc)">
+    <!-- Three Concentric Rising Arcs -->
+    <g fill="none" stroke="#ffffff" stroke-width="18">
+      <circle cx="485" cy="536" r="270"/>
+      <circle cx="485" cy="536" r="228"/>
+      <circle cx="485" cy="536" r="186"/>
+    </g>
+
+    <!-- Mask Lower Region Below T-Bar & Sweeping V Curve -->
+    <path d="M 140,536 L 340,536 Q 410,536 492,684 Q 625,468 860,398 L 860,860 L 140,860 Z" fill="#003688"/>
+
+    <!-- Horizontal T Crossbar on Left -->
+    <rect x="150" y="527" width="180" height="20" fill="#ffffff"/>
+
+    <!-- Vertical Stem of T -->
+    <rect x="282" y="536" width="38" height="132" fill="#ffffff"/>
+
+    <!-- Dynamic Sweeping V Wing/Checkmark -->
+    <path d="M 294,540 C 335,512 372,516 402,554 L 490,664 C 570,515 695,432 855,392 L 855,414 C 708,452 586,534 494,698 L 382,566 C 356,536 330,536 304,554 Z" fill="#ffffff"/>
+
+    <!-- Bold U Letter -->
+    <path d="M 578,516 H 604 V 612 C 604,634 616,646 634,646 C 652,646 664,634 664,612 V 516 H 690 V 612 C 690,649 667,671 634,671 C 601,671 578,649 578,612 Z" fill="#ffffff"/>
+
+    <!-- Bottom Horizon Lines -->
+    <rect x="150" y="754" width="700" height="11" fill="#ffffff"/>
+    <rect x="150" y="784" width="700" height="11" fill="#ffffff"/>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS bao_cao_su_co (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    ma_cay VARCHAR(6) NULL,
+    ma_khu VARCHAR(2) NULL,
+    loai_su_co VARCHAR(80) NOT NULL,
+    muc_do VARCHAR(30) NOT NULL DEFAULT 'Bình thường',
+    mo_ta TEXT NOT NULL,
+    vi_tri_mo_ta VARCHAR(200) NULL,
+    ten_nguoi_bao VARCHAR(80) NULL,
+    so_dien_thoai VARCHAR(20) NULL,
+    trang_thai VARCHAR(30) NOT NULL DEFAULT 'Chờ xử lý',
+    ghi_chu_xu_ly VARCHAR(255) NULL,
+    nguoi_xu_ly VARCHAR(5) NULL,
+    thoi_gian_bao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    thoi_gian_xu_ly TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_bao_cao_trang_thai (trang_thai),
+    KEY idx_bao_cao_thoi_gian (thoi_gian_bao),
+    KEY idx_bao_cao_ma_cay (ma_cay),
+    KEY idx_bao_cao_ma_khu (ma_khu)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,140 +1,183 @@
 <?php
 require __DIR__ . '/config.php';
 require_login();
-$trees = db()->query("SELECT c.ma_cay, c.toa_do_gps, c.tinh_trang, lc.ten_loai_cay, kv.ten_khu, CASE WHEN c.ghi_chu LIKE '%Tọa độ ước lượng, chưa đo GPS thực địa.%' THEN 'Ước lượng - chưa đo GPS thực địa' ELSE 'Chưa xác minh thực địa' END AS do_tin_cay FROM cay_xanh c JOIN loai_cay lc ON lc.ma_loai_cay=c.ma_loai_cay JOIN khu_vuc kv ON kv.ma_khu=c.ma_khu WHERE c.toa_do_gps IS NOT NULL AND c.toa_do_gps <> '' ORDER BY c.ma_cay")->fetchAll();
-$universityCenter = ['lat' => 9.9347, 'lng' => 106.3451];
-$validTrees = array_values(array_filter($trees, static function (array $tree): bool {
-    $coordinates = explode(',', (string) $tree['toa_do_gps']);
-    if (count($coordinates) !== 2 || !is_numeric(trim($coordinates[0])) || !is_numeric(trim($coordinates[1]))) {
-        return false;
-    }
 
-    $latitude = (float) trim($coordinates[0]);
-    $longitude = (float) trim($coordinates[1]);
-    return abs($latitude) <= 90 && abs($longitude) <= 180;
-}));
-$totalTrees = (int) db()->query('SELECT COUNT(*) FROM cay_xanh')->fetchColumn();
-$treeMapCenter = $validTrees
-    ? (static function (array $tree): array {
-        [$latitude, $longitude] = array_map('trim', explode(',', (string) $tree['toa_do_gps']));
-        return ['lat' => (float) $latitude, 'lng' => (float) $longitude];
-    })($validTrees[0])
-    : $universityCenter;
-$pageTitle = 'Bản đồ GPS';
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    log_activity('xem', 'tree', 'map', 'Xem bản đồ OpenStreetMap khuôn viên');
+}
+
+$pdo = db();
+$species = $pdo->query('SELECT ma_loai_cay, ten_loai_cay FROM loai_cay ORDER BY ten_loai_cay')->fetchAll();
+$areas = $pdo->query('SELECT ma_khu, ten_khu FROM khu_vuc ORDER BY ten_khu')->fetchAll();
+$isAdmin = ($_SESSION['user']['quyen'] ?? null) === 'Quản trị viên';
+$focusTreeId = trim((string) ($_GET['ma_cay'] ?? ''));
+
+$pageTitle = 'Bản đồ khuôn viên';
+$tvuLogoUrl = tvu_asset('tvu-logo');
 require __DIR__ . '/header.php';
 ?>
-<section class="page-heading"><div><div class="eyebrow">VỊ TRÍ TRONG KHUÔN VIÊN</div><h1>Bản đồ cây xanh</h1><p class="muted">Tất cả cây có tọa độ được đánh dấu; chọn cây trong danh sách để xem vị trí.</p></div><span class="count-label"><?= count($validTrees) ?> / <?= $totalTrees ?> cây có tọa độ hợp lệ</span></section>
-<div class="alert alert-error map-config-alert">Lưu ý: <?= count(array_filter($validTrees, static fn(array $tree): bool => str_starts_with($tree['do_tin_cay'], 'Ước lượng'))) ?> vị trí là ước lượng, chưa đo GPS thực địa; các vị trí còn lại cũng chưa được xác minh. Hãy đo tại chỗ trước khi dùng làm dữ liệu chính thức.</div>
-<div class="map-layout">
-    <div id="tree-map" class="map-canvas" aria-label="Bản đồ OpenStreetMap vị trí cây xanh">
+<section class="page-heading">
+    <div>
+        <div class="eyebrow">BẢN ĐỒ OPENSTREETMAP</div>
+        <h1>Bản đồ cây xanh Đại học Trà Vinh</h1>
+        <p class="muted">Ranh giới mảng xanh lấy từ OpenStreetMap; không vẽ các vùng thay thế khi OSM không có dữ liệu.</p>
     </div>
-    <aside class="map-sidebar">
-        <h2>Danh sách vị trí</h2>
-        <label class="map-search">Tìm cây
-            <input id="map-tree-search" type="search" placeholder="Mã cây, loài, khu vực..." autocomplete="off" aria-controls="map-tree-list">
+    <div class="map-legend-pill">
+        <img src="<?= e($tvuLogoUrl) ?>" width="28" height="28" alt="">
+        <span id="map-source-label">Đang tải dữ liệu OSM…</span>
+    </div>
+</section>
+
+<section class="map-summary-grid" aria-label="Thống kê bản đồ cây xanh">
+    <article><span>Tổng mảng xanh</span><strong id="map-total-zones">—</strong></article>
+    <article><span>Tổng vị trí cây</span><strong id="map-total-trees">—</strong></article>
+    <article><span>Cây thực tế từ OSM</span><strong id="map-real-trees">—</strong></article>
+    <article><span>Vị trí mô phỏng</span><strong id="map-estimated-trees">—</strong></article>
+</section>
+
+<div class="map-toolbar">
+    <div class="map-toolbar-copy">
+        <strong id="map-status" aria-live="polite">Đang tải các mảng xanh và vị trí cây…</strong>
+        <small>Chỉ các điểm nằm trong ranh giới mảng xanh mới được hiển thị.</small>
+    </div>
+    <div class="map-toolbar-actions">
+        <label for="map-spacing">Khoảng cách mô phỏng
+            <input id="map-spacing" type="range" min="8" max="40" step="1" value="12">
+            <span id="map-spacing-value">12 m</span>
         </label>
-        <p id="map-tree-count" class="map-tree-count" aria-live="polite"></p>
-        <p id="map-tree-empty" class="muted" hidden><?= $validTrees ? 'Không tìm thấy cây phù hợp.' : 'Chưa có cây được gán tọa độ hợp lệ.' ?></p>
-        <div id="map-tree-list">
-        <?php foreach ($validTrees as $tree): ?>
-            <button class="map-tree" type="button" data-tree-id="<?= e($tree['ma_cay']) ?>" data-search="<?= e(implode(' ', [$tree['ma_cay'], $tree['ten_loai_cay'], $tree['ten_khu'], $tree['tinh_trang'], $tree['do_tin_cay']])) ?>">
-                <strong><?= e($tree['ma_cay']) ?></strong>
-                <span><?= e($tree['ten_loai_cay']) ?></span>
-                <span class="map-tree-coordinates"><?= e($tree['toa_do_gps']) ?></span>
-                <small><?= e($tree['ten_khu']) ?> · <?= e($tree['tinh_trang']) ?> · <?= e($tree['do_tin_cay']) ?></small>
-            </button>
-        <?php endforeach; ?>
-        </div>
-    </aside>
+        <?php if ($isAdmin): ?>
+            <button id="map-add-tree" class="button button-primary" type="button">Thêm cây trong mảng</button>
+        <?php endif; ?>
+    </div>
 </div>
+
+<section class="map-layout">
+    <div id="campus-osm-map" class="map-canvas" aria-label="Bản đồ OpenStreetMap cây xanh Đại học Trà Vinh"></div>
+    <aside class="map-sidebar">
+        <h2>Thông tin bản đồ</h2>
+        <div class="map-source-note">
+            <strong>Phân loại vị trí</strong>
+            <span><i class="map-key map-key-real"></i>Cây thực tế từ OSM</span>
+            <span><i class="map-key map-key-estimated"></i>Vị trí mô phỏng</span>
+            <span><i class="map-key map-key-zone"></i>Ranh giới mảng xanh</span>
+        </div>
+
+        <?php if ($isAdmin): ?>
+        <form id="map-create-panel" class="map-create-panel" hidden>
+            <h3>Thêm cây mới</h3>
+            <p><strong data-create-zone></strong><small data-create-coordinates></small></p>
+            <label>Tên cây (không bắt buộc)<input data-create-name maxlength="80" placeholder="Ví dụ: Cây phượng A1"></label>
+            <label>Loại cây<select data-create-species required>
+                <option value="">Chọn loại cây</option>
+                <?php foreach ($species as $item): ?>
+                    <option value="<?= e($item['ma_loai_cay']) ?>"><?= e($item['ten_loai_cay']) ?></option>
+                <?php endforeach; ?>
+            </select></label>
+            <label>Khu vực<select data-create-area required>
+                <option value="">Chọn khu vực</option>
+                <?php foreach ($areas as $item): ?>
+                    <option value="<?= e($item['ma_khu']) ?>"><?= e($item['ten_khu']) ?></option>
+                <?php endforeach; ?>
+            </select></label>
+            <label>Tình trạng<select data-create-status>
+                <option>Tốt</option>
+                <option>Cần chăm sóc</option>
+                <option>Bị sâu bệnh</option>
+            </select></label>
+            <div class="map-create-actions">
+                <button class="button button-primary" type="submit">Lưu cây</button>
+                <button class="button button-light" type="button" data-create-cancel>Hủy</button>
+            </div>
+        </form>
+        <?php endif; ?>
+
+        <p class="map-tree-count"><strong id="map-visible-count">0</strong> vị trí đang hiển thị</p>
+        <p class="muted">Khi thu nhỏ bản đồ, mật độ icon tự động giảm để tránh chồng lấn. Phóng to để xem chi tiết.</p>
+    </aside>
+</section>
+
+<section class="map-statistics-panel">
+    <div class="map-statistics-heading">
+        <div>
+            <div class="eyebrow">THỐNG KÊ THEO MẢNG</div>
+            <h2>Danh sách mảng cây xanh</h2>
+        </div>
+        <span>Diện tích được tính từ hình học OSM khi có dữ liệu</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mảng cây xanh</th>
+                    <th>Tổng cây</th>
+                    <th>Cây OSM</th>
+                    <th>Mô phỏng</th>
+                    <th>Diện tích</th>
+                </tr>
+            </thead>
+            <tbody id="zone-statistics-body">
+                <tr><td colspan="5" class="empty">Đang tải dữ liệu…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const treePoints = <?= json_encode($validTrees, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-const validTreePoints = treePoints.flatMap((tree) => {
-    const values = tree.toa_do_gps.split(',').map((part) => Number(part.trim()));
-    if (values.length !== 2 || values.some((value) => !Number.isFinite(value)) || Math.abs(values[0]) > 90 || Math.abs(values[1]) > 180) return [];
-    return [{ tree, position: [values[0], values[1]] }];
-});
-const mapMarkers = new Map();
-const treeMap = L.map('tree-map').setView(
-    [<?= json_encode($treeMapCenter['lat'], JSON_THROW_ON_ERROR) ?>, <?= json_encode($treeMapCenter['lng'], JSON_THROW_ON_ERROR) ?>],
-    17
-);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
+const campusMap = L.map('campus-osm-map', {
+    zoomControl: true,
+    preferCanvas: true
+}).setView([9.9234516, 106.3465193], 17);
+
+const osmStandard = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+    maxNativeZoom: 19,
+    maxZoom: 20,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(treeMap);
-
-function createTreePopup(tree) {
-    const popup = document.createElement('div');
-    [tree.ma_cay, tree.ten_loai_cay, tree.ten_khu, tree.tinh_trang, tree.toa_do_gps, tree.do_tin_cay].forEach((value, index) => {
-        const line = index === 0 ? document.createElement('strong') : document.createElement('div');
-        line.textContent = value;
-        popup.append(line);
-    });
-    return popup;
-}
-
-validTreePoints.forEach(({ tree, position }) => {
-    const marker = L.circleMarker(position, {
-        radius: 7,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: tree.tinh_trang === 'Bị sâu bệnh' ? '#b94a48' : (tree.tinh_trang === 'Cần chăm sóc' ? '#d3ad1e' : '#43825d'),
-        fillOpacity: 0.9
-    }).addTo(treeMap);
-    marker.bindPopup(createTreePopup(tree));
-    mapMarkers.set(tree.ma_cay, marker);
+});
+const osmHumanitarian = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+    subdomains: ['a', 'b', 'c'],
+    maxNativeZoom: 19,
+    maxZoom: 20,
+    attribution: '&copy; OpenStreetMap contributors, tiles style by <a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a>'
 });
 
-const mapTreeSearch = document.getElementById('map-tree-search');
-const mapTreeButtons = [...document.querySelectorAll('.map-tree')];
-const mapTreeCount = document.getElementById('map-tree-count');
-const mapTreeEmpty = document.getElementById('map-tree-empty');
-const normalizeSearchText = (value) => value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
-    .toLocaleLowerCase('vi')
-    .trim();
+let switchedToFallbackTiles = false;
+let standardTileErrors = 0;
+osmStandard.on('tileerror', () => {
+    standardTileErrors += 1;
+    if (!switchedToFallbackTiles && standardTileErrors >= 4) {
+        switchedToFallbackTiles = true;
+        campusMap.removeLayer(osmStandard);
+        osmHumanitarian.addTo(campusMap);
+    }
+});
+osmHumanitarian.on('tileerror', () => {
+    const mapStatus = document.getElementById('map-status');
+    mapStatus.textContent = 'Không tải được nền bản đồ OSM. Hãy kiểm tra kết nối Internet hoặc chọn lớp nền khác.';
+    mapStatus.classList.add('map-status-error');
+});
+osmStandard.addTo(campusMap);
+L.control.layers({
+    OpenStreetMap: osmStandard,
+    'OpenStreetMap · nền dễ đọc': osmHumanitarian
+}, null, { position: 'topright' }).addTo(campusMap);
 
-function filterMapTrees() {
-    const query = normalizeSearchText(mapTreeSearch.value);
-    let visibleCount = 0;
-
-    mapTreeButtons.forEach((button) => {
-        const matches = normalizeSearchText(button.dataset.search).includes(query);
-        const marker = mapMarkers.get(button.dataset.treeId);
-        button.hidden = !matches;
-        if (!matches) button.classList.remove('is-selected');
-
-        if (marker) {
-            if (matches && !treeMap.hasLayer(marker)) marker.addTo(treeMap);
-            if (!matches && treeMap.hasLayer(marker)) treeMap.removeLayer(marker);
-        }
-
-        if (matches) visibleCount += 1;
-    });
-
-    mapTreeCount.textContent = `Đang hiển thị ${visibleCount} / ${mapTreeButtons.length} cây`;
-    mapTreeEmpty.hidden = visibleCount > 0;
-}
-
-mapTreeSearch.addEventListener('input', filterMapTrees);
-filterMapTrees();
-
-if (validTreePoints.length > 1) {
-    treeMap.fitBounds(L.latLngBounds(validTreePoints.map(({ position }) => position)), { padding: [40, 40], maxZoom: 17 });
-} else if (validTreePoints.length === 1) {
-    treeMap.setView(validTreePoints[0].position, 18);
-}
-
-document.querySelectorAll('.map-tree').forEach((button) => button.addEventListener('click', () => {
-    const marker = mapMarkers.get(button.dataset.treeId);
-    if (!marker) return;
-    treeMap.setView(marker.getLatLng(), 19);
-    marker.openPopup();
-    mapTreeButtons.forEach((item) => item.classList.toggle('is-selected', item === button));
-}));
+window.TVU_MAP_CONFIG = {
+    map: campusMap,
+    isAdmin: <?= $isAdmin ? 'true' : 'false' ?>,
+    focusTreeId: <?= json_encode($focusTreeId, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?>,
+    species: <?= json_encode(array_map(static fn(array $item): array => [
+        'id' => $item['ma_loai_cay'],
+        'name' => $item['ten_loai_cay'],
+    ], $species), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?>,
+    areas: <?= json_encode(array_map(static fn(array $item): array => [
+        'id' => $item['ma_khu'],
+        'name' => $item['ten_khu'],
+    ], $areas), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?>,
+    addButton: document.getElementById('map-add-tree'),
+    mapStatus: document.getElementById('map-status'),
+    sourceLabel: document.getElementById('map-source-label')
+};
 </script>
+<script src="campus-map.js"></script>
 <?php require __DIR__ . '/footer.php'; ?>

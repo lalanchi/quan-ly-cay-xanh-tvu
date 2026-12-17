@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Khuôn viên Đại học Trà Vinh">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#89c4f4"/>
+      <stop offset="55%" stop-color="#cfe8fc"/>
+      <stop offset="100%" stop-color="#eef7fe"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="82%" cy="20%" r="36%">
+      <stop offset="0%" stop-color="#fff7c2" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#ffe57f" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffe57f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4e94b5"/>
+      <stop offset="100%" stop-color="#2c6f91"/>
+    </linearGradient>
+    <linearGradient id="lawnGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#68b658"/>
+      <stop offset="100%" stop-color="#358547"/>
+    </linearGradient>
+    <linearGradient id="tvuWall" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e5edf7"/>
+    </linearGradient>
+    <linearGradient id="tvuTrim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#103778"/>
+      <stop offset="100%" stop-color="#1c5bb8"/>
+    </linearGradient>
+    <linearGradient id="canopyDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#47a455"/>
+      <stop offset="100%" stop-color="#1e6839"/>
+    </linearGradient>
+    <linearGradient id="canopyBright" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7cd167"/>
+      <stop offset="100%" stop-color="#358c47"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky & Morning Sun -->
+  <rect width="1200" height="675" fill="url(#skyGrad)"/>
+  <rect width="1200" height="675" fill="url(#sunGlow)"/>
+  <circle cx="984" cy="128" r="46" fill="#fff3a8" opacity="0.9"/>
+
+  <!-- Soft Clouds -->
+  <g fill="#ffffff" opacity="0.72">
+    <ellipse cx="210" cy="115" rx="95" ry="26"/>
+    <ellipse cx="270" cy="108" rx="68" ry="22"/>
+    <ellipse cx="620" cy="88" rx="110" ry="24"/>
+    <ellipse cx="690" cy="96" rx="70" ry="18"/>
+  </g>
+
+  <!-- Distant Mekong River & Horizon Trees -->
+  <path d="M0,340 Q240,320 480,345 T1200,335 L1200,435 L0,435 Z" fill="#2b7444"/>
+  <path d="M0,375 Q220,355 410,390 L280,470 L0,470 Z" fill="url(#riverGrad)"/>
+  <path d="M880,375 Q1040,355 1200,382 L1200,455 L920,455 Z" fill="url(#riverGrad)"/>
+
+  <!-- Campus Ground & Curved Lawn -->
+  <rect x="0" y="405" width="1200" height="270" fill="url(#lawnGrad)"/>
+  <!-- Campus Stone Walkway -->
+  <path d="M 650,675 L 745,425 L 820,425 L 920,675 Z" fill="#e6ebf2"/>
+  <path d="M 160,675 Q 430,520 770,455 L 785,480 Q 470,545 270,675 Z" fill="#dce3ed"/>
+
+  <!-- Main TVU Academic Building (Modern White & Royal Blue) -->
+  <g transform="translate(260,185)">
+    <!-- Wing Left -->
+    <rect x="0" y="90" width="240" height="150" rx="4" fill="url(#tvuWall)" stroke="#c8d6ea" stroke-width="2"/>
+    <rect x="0" y="82" width="240" height="16" rx="3" fill="url(#tvuTrim)"/>
+    <!-- Rooftop Garden -->
+    <g fill="#45a151">
+      <ellipse cx="45" cy="76" rx="22" ry="11"/>
+      <ellipse cx="95" cy="74" rx="26" ry="13"/>
+      <ellipse cx="155" cy="76" rx="24" ry="11"/>
+      <ellipse cx="205" cy="77" rx="20" ry="10"/>
+    </g>
+    <!-- Windows Left Wing -->
+    <g fill="#8ab8e6" opacity="0.85">
+      <rect x="24" y="114" width="38" height="24" rx="2"/>
+      <rect x="74" y="114" width="38" height="24" rx="2"/>
+      <rect x="124" y="114" width="38" height="24" rx="2"/>
+      <rect x="174" y="114" width="38" height="24" rx="2"/>
+      <rect x="24" y="156" width="38" height="24" rx="2"/>
+      <rect x="74" y="156" width="38" height="24" rx="2"/>
+      <rect x="124" y="156" width="38" height="24" rx="2"/>
+      <rect x="174" y="156" width="38" height="24" rx="2"/>
+    </g>
+
+    <!-- Center Tall Tower -->
+    <rect x="220" y="25" width="250" height="215" rx="4" fill="#f7faff" stroke="#c8d6ea" stroke-width="2"/>
+    <rect x="220" y="18" width="250" height="18" rx="3" fill="url(#tvuTrim)"/>
+    <rect x="255" y="0" width="175" height="20" rx="3" fill="#174891"/>
+    <!-- Glass Curtain Wall -->
+    <rect x="242" y="52" width="206" height="145" rx="3" fill="#5e9ad6" opacity="0.28"/>
+    <g stroke="#174891" stroke-width="2" opacity="0.35">
+      <line x1="283" y1="52" x2="283" y2="197"/>
+      <line x1="324" y1="52" x2="324" y2="197"/>
+      <line x1="365" y1="52" x2="365" y2="197"/>
+      <line x1="406" y1="52" x2="406" y2="197"/>
+      <line x1="242" y1="90" x2="448" y2="90"/>
+      <line x1="242" y1="126" x2="448" y2="126"/>
+      <line x1="242" y1="162" x2="448" y2="162"/>
+    </g>
+    <!-- Entrance Canopy -->
+    <rect x="290" y="198" width="110" height="12" rx="2" fill="#174891"/>
+    <rect x="315" y="210" width="60" height="30" fill="#103778" opacity="0.85"/>
+
+    <!-- Wing Right -->
+    <rect x="468" y="65" width="215" height="175" rx="4" fill="url(#tvuWall)" stroke="#c8d6ea" stroke-width="2"/>
+    <rect x="468" y="58" width="215" height="15" rx="3" fill="url(#tvuTrim)"/>
+    <g fill="#7bb0e3" opacity="0.82">
+      <rect x="490" y="90" width="42" height="26" rx="2"/>
+      <rect x="545" y="90" width="42" height="26" rx="2"/>
+      <rect x="600" y="90" width="56" height="26" rx="2"/>
+      <rect x="490" y="134" width="42" height="26" rx="2"/>
+      <rect x="545" y="134" width="42" height="26" rx="2"/>
+      <rect x="600" y="134" width="56" height="26" rx="2"/>
+    </g>
+  </g>
+
+  <!-- Lush Campus Trees & Palm Clusters -->
+  <g>
+    <!-- Left Canopy Group -->
+    <rect x="92" y="420" width="16" height="125" rx="5" fill="#5e4028"/>
+    <circle cx="100" cy="390" r="68" fill="url(#canopyDark)"/>
+    <circle cx="55" cy="415" r="48" fill="url(#canopyBright)"/>
+    <circle cx="145" cy="410" r="52" fill="url(#canopyBright)"/>
+
+    <rect x="210" y="455" width="12" height="90" rx="4" fill="#6b4a30"/>
+    <circle cx="216" cy="435" r="46" fill="url(#canopyBright)"/>
+    <circle cx="250" cy="450" r="34" fill="url(#canopyDark)"/>
+
+    <!-- Foreground Ornamental Shrubs & Flowers -->
+    <ellipse cx="420" cy="545" rx="72" ry="28" fill="#2d7d43"/>
+    <ellipse cx="420" cy="536" rx="54" ry="20" fill="#56b355"/>
+    <circle cx="395" cy="532" r="5" fill="#ffd95a"/>
+    <circle cx="425" cy="527" r="5" fill="#f78da7"/>
+    <circle cx="448" cy="535" r="5" fill="#ffd95a"/>
+
+    <!-- Right Mature Trees along Avenue -->
+    <rect x="980" y="385" width="18" height="150" rx="5" fill="#5b3e26"/>
+    <circle cx="989" cy="355" r="78" fill="url(#canopyDark)"/>
+    <circle cx="935" cy="382" r="56" fill="url(#canopyBright)"/>
+    <circle cx="1042" cy="378" r="60" fill="url(#canopyBright)"/>
+
+    <!-- Red Flamboyant / Phuong Tree Blossoms -->
+    <rect x="1105" y="445" width="16" height="145" rx="5" fill="#5b3e26"/>
+    <circle cx="1110" cy="425" r="74" fill="#2b7e43"/>
+    <circle cx="1065" cy="445" r="50" fill="#469e50"/>
+    <g fill="#e64d3d" opacity="0.9">
+      <circle cx="1085" cy="405" r="9"/>
+      <circle cx="1125" cy="395" r="10"/>
+      <circle cx="1142" cy="425" r="8"/>
+      <circle cx="1065" cy="432" r="7"/>
+    </g>
+
+    <!-- Palm Trees near Pathway -->
+    <path d="M 650,515 Q 656,465 654,420" stroke="#6c4d32" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <g fill="#449e4f" transform="translate(654,420)">
+      <path d="M0,0 Q-38,-18 -56,10 Q-26,4 0,0"/>
+      <path d="M0,0 Q38,-22 58,8 Q26,4 0,0"/>
+      <path d="M0,0 Q-24,-42 -4,-55 Q12,-28 0,0"/>
+      <path d="M0,0 Q26,-42 42,-28 Q16,-14 0,0"/>
+    </g>
+  </g>
+</svg>

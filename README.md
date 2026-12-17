@@ -1,87 +1,128 @@
 # Quản lý cây xanh Đại học Trà Vinh
 
-Ứng dụng PHP 8.3 và Apache chạy bằng Docker Compose, kết nối tới database MySQL có sẵn trong XAMPP. Ứng dụng không tự tạo database hoặc thêm dữ liệu mẫu khi khởi động.
+Ứng dụng web nội bộ để quản lý hồ sơ cây, vị trí GPS, lịch chăm sóc và báo cáo sự cố trong khuôn viên TVU. Giao diện chạy bằng PHP 8.3 và Apache trong Docker; dữ liệu lưu ở MySQL bên ngoài container (mặc định là MySQL của XAMPP trên Windows).
 
-## Khởi chạy
+Docker Compose chỉ khởi động dịch vụ web. Ứng dụng không tự tạo database, tài khoản đăng nhập hoặc dữ liệu cây mẫu.
 
-1. Mở XAMPP Control Panel và khởi động **MySQL**.
-2. Mở phpMyAdmin của XAMPP tại <http://localhost/phpmyadmin> và xác nhận database `cayxanh_db` cùng các bảng/dữ liệu cần thiết đã có.
-3. Trong thư mục dự án, sao chép `.env.example` thành `.env`. Chỉnh `DB_USER`, `DB_PASSWORD` nếu tài khoản MySQL XAMPP của bạn không phải `root` không mật khẩu; chỉnh `DB_PORT` nếu MySQL dùng cổng khác `3306`.
-4. Mở Docker Desktop, sau đó chạy `docker compose up --build -d`.
-5. Truy cập ứng dụng tại `http://localhost:<WEB_PORT>` và đăng nhập bằng tài khoản đã có trong database. `WEB_PORT` mặc định là `8080`; nếu cổng này đang được chương trình khác sử dụng, đổi `WEB_PORT` trong `.env` (máy phát triển hiện tại dùng `8081`).
+## Chức năng
 
-Trong Docker Desktop trên Windows, `host.docker.internal` trỏ từ container về máy Windows đang chạy XAMPP. phpMyAdmin chỉ là giao diện quản lý; ứng dụng kết nối trực tiếp tới MySQL, không kết nối tới giao diện phpMyAdmin.
+- **Quản lý cây:** hồ sơ, loài cây, khu vực, tình trạng, người phụ trách và tọa độ GPS.
+- **Chăm sóc:** ghi nhận hoạt động và xem lịch sử chăm sóc.
+- **Bản đồ:** Leaflet và nền OpenStreetMap; lấy ranh giới mảng xanh và cây `natural=tree` từ Overpass API.
+- **Báo cáo sự cố:** gửi, theo dõi và xử lý báo cáo cây xanh.
+- **Thống kê và quản trị:** thống kê hồ sơ; quản lý tài khoản, loài cây, khu vực và báo cáo.
+- **Phân quyền:** quản trị viên quản lý toàn hệ thống; nhân viên xem cây được giao, cập nhật hồ sơ được phép và ghi lịch chăm sóc.
 
-Database cần có schema tương thích với ứng dụng, gồm các bảng `nguoi_dung`, `cay_xanh`, `loai_cay`, `khu_vuc` và `lich_su_cham_soc`. Các thông tin kết nối được cấu hình trong `.env`; file này không đưa lên mã nguồn.
+### Dữ liệu trên bản đồ
 
-## Triển khai production
+- Chỉ dùng các đa giác mảng xanh lấy từ OpenStreetMap; không tự vẽ đa giác thay thế khi OSM không có dữ liệu.
+- Ưu tiên tọa độ cây `natural=tree` nếu OSM cung cấp. Khi chưa có điểm cây, các icon ước tính chỉ được tạo bên trong đa giác OSM và được ghi nhãn **Vị trí mô phỏng**; các icon này không phải số cây thực tế và không được lưu thành hồ sơ cây.
+- Khoảng cách mô phỏng mặc định là 12 m, có thể chỉnh từ 8–40 m. Khi thu nhỏ bản đồ, mật độ icon giảm để hạn chế chồng lấn.
+- Dữ liệu Overpass được cache tối đa 24 giờ. Nếu không truy cập được Overpass và không có cache phù hợp, bản đồ không hiển thị vùng hoặc vị trí mô phỏng.
+- Cần Internet để tải Leaflet, bản đồ nền và dữ liệu Overpass. Bản đồ có ghi công OpenStreetMap.
 
-- Đặt `APP_ENV=production` và `SESSION_COOKIE_SECURE=true` trong môi trường chạy ứng dụng. Ứng dụng kiểm tra HTTPS trên từng request; nếu TLS kết thúc tại reverse proxy, cấu hình `TRUSTED_PROXIES` thành danh sách IP chính xác của proxy (phân tách bằng dấu phẩy). Proxy phải ghi đè `X-Forwarded-Proto` do client gửi, không chuyển tiếp nguyên giá trị do client tự đặt.
-- Dùng tài khoản MySQL riêng, không dùng `root`, đặt mật khẩu mạnh và chỉ cấp quyền cần thiết trên database `cayxanh_db`.
-- Production bắt buộc cấu hình rõ `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` và `DB_PORT` trong secret/environment của nền tảng triển khai; không đưa thông tin thật vào `.env.example` hoặc mã nguồn.
-- Production tắt hiển thị lỗi PHP ra trình duyệt và yêu cầu HTTPS. Hãy xem log của PHP/Apache để chẩn đoán lỗi kết nối hoặc lỗi ứng dụng; không bật `display_errors` trên website công khai.
-- Phiên đăng nhập tự hết hạn sau 30 phút không hoạt động hoặc tối đa 8 giờ. ID phiên được đổi sau đăng nhập; tránh đổi ID theo chu kỳ trong lúc người dùng đang thao tác vì có thể làm mất phiên trên các request đồng thời.
-- Docker chỉ mở cổng web trên `127.0.0.1` để reverse proxy HTTPS trên máy chủ có thể chuyển tiếp tới ứng dụng mà không công khai trực tiếp cổng ứng dụng. Cấu hình proxy giới hạn kích thước request, timeout hợp lý và giới hạn tốc độ đăng nhập; nếu chạy nhiều bản sao, dùng session store dùng chung thay vì session file cục bộ.
-- Bật sao lưu database tự động, kiểm tra khôi phục định kỳ và chỉ cho phép kết nối MySQL từ máy chủ ứng dụng hoặc mạng riêng.
+## Yêu cầu
 
-## Chức năng và quyền
+- Windows với Docker Desktop và Docker Compose.
+- XAMPP MySQL đang chạy, hoặc một máy chủ MySQL có thể truy cập từ container.
+- Database `cayxanh_db` đã có schema nền tương thích với ứng dụng. Repository này **không chứa bản dump tạo schema ban đầu**.
 
-- Cả hai vai trò có thể xem danh sách cây, bản đồ, thống kê và ghi lịch sử chăm sóc.
-- Chỉ quản trị viên được thêm, sửa hoặc xóa hồ sơ cây.
-- Khi có mặt tại vị trí cây, quản trị viên có thể dùng nút **Lấy vị trí hiện tại** trong biểu mẫu cây để ghi tọa độ thiết bị, hoặc chọn/kéo ghim trên bản đồ để chỉnh vị trí; cần cấp quyền vị trí cho trình duyệt và dùng HTTPS hoặc `localhost`. Độ chính xác tùy thiết bị/môi trường, nên cần kiểm tra kết quả trước khi lưu; không tự điền tọa độ ước lượng cho cây chưa đo.
-- Mọi thay đổi dữ liệu qua biểu mẫu đều kiểm tra phiên đăng nhập, quyền truy cập và CSRF token.
-- Bản đồ dùng OpenStreetMap để hiển thị đồng thời các vị trí cây có tọa độ và tự căn khung theo dữ liệu. Chọn cây trong danh sách để phóng to; trên biểu mẫu cây, có thể nhấn bản đồ hoặc kéo ghim để chọn tọa độ. Bản đồ cần kết nối Internet để tải thư viện và ô bản đồ. Tọa độ cần được đo và xác minh tại thực địa trước khi dùng làm dữ liệu chính thức.
+Các bảng nền cần có gồm `nguoi_dung`, `cay_xanh`, `loai_cay`, `khu_vuc` và `lich_su_cham_soc`.
 
-## Tài khoản local
+## Cài đặt local trên Windows
 
-Các tài khoản thử nghiệm đã được tạo trong database MySQL local:
+### 1. Chuẩn bị database
 
-| Vai trò | Tên đăng nhập |
-|---|---|
-| Quản trị viên | `admin_tvu` |
-| Nhân viên chăm sóc | `user_tvu` |
+1. Khởi động MySQL trong XAMPP.
+2. Trong phpMyAdmin, chọn database `cayxanh_db` và xác nhận schema nền đã tồn tại.
+3. Với database nền tương thích, chạy lần lượt các migration cần cho ứng dụng:
+   - `CSDL.sql/001_nhat_ky_hoat_dong.sql`
+   - `CSDL.sql/002_bao_cao_su_co.sql`
+   - `CSDL.sql/004_ban_do_cay_xanh.sql`
 
-Mật khẩu ban đầu đã được cung cấp riêng trong cuộc trò chuyện, không lưu trong README hoặc Git. Hãy đổi mật khẩu trước khi dùng lâu dài; không sử dụng các tài khoản local này trên production.
+`CSDL.sql/003_tai_bo_tri_cay_theo_vung_xanh.sql` là migration dữ liệu một lần cho dữ liệu mẫu cũ: nó sao lưu rồi thay đổi tọa độ GPS theo các điểm ước lượng cố định. Migration này **không cần cho bản đồ OSM hiện tại**; không chạy trên production hoặc database có tọa độ cần bảo toàn.
 
-## Dữ liệu minh họa trong database local
+### 2. Cấu hình kết nối
 
-Database local có 12 hồ sơ nhân viên chăm sóc (`cs_demo_01` đến `cs_demo_12`) được phân công đều cho 360 cây (mỗi người phụ trách 30 cây), cùng 30 tài khoản demo bổ sung (`cs_demo_13` đến `cs_demo_42`) chưa được phân công cây. Mật khẩu ngẫu nhiên của 30 tài khoản mới chỉ được cung cấp trong cuộc trò chuyện, không lưu trong README hoặc Git; các tài khoản này chỉ dùng thử trên local. Số lịch chăm sóc hiện có được phân bổ khác nhau theo 6 mức: 60, 80, 100, 140, 160 hoặc 180 lần mỗi cây (60 cây ở mỗi mức), tổng cộng 43.200 lịch. Phần lớn lịch là dữ liệu minh họa được thêm để danh sách và lịch sử chăm sóc có nhiều dữ liệu.
+Từ thư mục gốc của dự án, tạo `.env`:
 
-Toàn bộ 360 hồ sơ cây local hiện có tọa độ để hiển thị trên bản đồ; trong đó 297 tọa độ được ước lượng theo khu vực và ghi rõ trong ghi chú, chưa đo GPS thực địa. Các vị trí còn lại cũng chưa được xác minh. Ngày trồng và lịch chăm sóc minh họa không phải dữ liệu đã xác minh ngoài thực tế. Hãy đo và xác nhận vị trí tại chỗ trước khi dùng làm dữ liệu chính thức. Những thay đổi này chỉ áp dụng cho database local hiện tại, không tự chạy khi tạo database mới và không nên sao chép sang production.
+```powershell
+Copy-Item .env.example .env
+```
+
+Mở `.env` và đặt thông tin MySQL. Cấu hình mẫu dùng `host.docker.internal` để container kết nối tới XAMPP trên máy Windows, cổng `3306`, database `cayxanh_db`. Nếu MySQL dùng cổng hoặc tài khoản khác, cập nhật `DB_PORT`, `DB_USER` và `DB_PASSWORD`.
+
+Không đưa `.env` hoặc mật khẩu thật lên Git. Giá trị mặc định tiện cho môi trường local không phù hợp cho production.
+
+### 3. Khởi động ứng dụng
+
+Mở Docker Desktop, sau đó chạy trong PowerShell từ thư mục dự án:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Mở <http://127.0.0.1:8081/login.php> và đăng nhập bằng tài khoản đã có trong database. Dự án không đặt mật khẩu mặc định và không tự tạo tài khoản. Nếu cổng 8081 đang được sử dụng, đổi `WEB_PORT` trong `.env`, rồi chạy lại `docker compose up --build -d`.
+
+phpMyAdmin chỉ dùng để quản lý MySQL; ứng dụng kết nối trực tiếp tới MySQL, không kết nối qua giao diện phpMyAdmin.
+
+## Cấu hình môi trường
+
+| Biến | Giá trị local mẫu | Mục đích |
+|---|---|---|
+| `WEB_PORT` | `8081` | Cổng web trên máy Windows |
+| `APP_ENV` | `development` | Môi trường chạy; production yêu cầu HTTPS |
+| `SESSION_COOKIE_SECURE` | `false` | Đặt `true` khi triển khai HTTPS |
+| `TRUSTED_PROXIES` | để trống | Danh sách IP proxy tin cậy, phân tách bằng dấu phẩy |
+| `DB_HOST` | `host.docker.internal` | Địa chỉ MySQL nhìn từ container |
+| `DB_PORT` | `3306` | Cổng MySQL |
+| `DB_NAME` | `cayxanh_db` | Tên database |
+| `DB_USER` | `root` | Tài khoản MySQL local mẫu |
+| `DB_PASSWORD` | để trống | Mật khẩu MySQL local mẫu |
 
 ## Lệnh thường dùng
 
-- Xem trạng thái: `docker compose ps`
-- Xem log: `docker compose logs -f web`
-- Dừng ứng dụng: `docker compose down`
-- Khởi động lại: `docker compose up -d`
+```powershell
+docker compose ps
+docker compose logs -f web
+docker compose restart web
+docker compose down
+```
 
-Với database cũ có cột mật khẩu ngắn hơn 255 ký tự, chạy `ALTER TABLE nguoi_dung MODIFY mat_khau VARCHAR(255) NOT NULL;` để hỗ trợ hash mật khẩu.
+`docker compose down` chỉ dừng ứng dụng web; MySQL của XAMPP vẫn chạy độc lập. Nếu trang không tải được dữ liệu, xem log bằng `docker compose logs -f web`, rồi kiểm tra trạng thái MySQL và các biến `DB_*`.
 
-## Cấu trúc
+## Production
+
+- Dùng `APP_ENV=production`, `SESSION_COOKIE_SECURE=true` và HTTPS. Ứng dụng từ chối request production không được nhận diện là HTTPS.
+- Nếu TLS kết thúc tại reverse proxy, đặt `TRUSTED_PROXIES` bằng IP chính xác của proxy. Proxy phải ghi đè `X-Forwarded-Proto`, không chuyển tiếp nguyên giá trị do client gửi.
+- Cấu hình rõ `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD`; dùng tài khoản MySQL riêng với quyền tối thiểu, không dùng `root`.
+- Bảo vệ `.env`, không bật hiển thị lỗi PHP công khai, sao lưu database và kiểm tra khả năng khôi phục.
+- Compose chỉ bind cổng web vào `127.0.0.1`; dùng reverse proxy HTTPS nếu cần truy cập từ mạng khác.
+
+## Tài nguyên hình ảnh
+
+- Ảnh chính là ảnh CC0 “Đại học Trà Vinh” của TruongVienNinh trên Wikimedia Commons; trang cần Internet để tải ảnh.
+- Ảnh sinh viên hoạt động dưới tán cây được lưu tại `src/assets/tvu-green-walkway.jpg`, lấy từ [phóng sự ảnh của TVU](https://www.tvu.edu.vn/tin/phong-su-anh-nang-dong-giua-thien-nhien-khuon-vien-truong-truong-dai-hoc-tra-vinh) và ghi công Dương Ngọc Vân Khanh.
+
+## Cấu trúc chính
 
 ```text
 .
-|-- .env.example
-|-- Dockerfile
-|-- docker-compose.yml
-|-- README.md
-`-- src/
-    |-- care.php
-    |-- config.php
-    |-- footer.php
-    |-- header.php
-    |-- index.php
-    |-- login.php
-    |-- logout.php
-    |-- map.php
-    |-- stats.php
-    |-- style.css
-    |-- tree_delete.php
-    |-- tree_form.php
-    `-- trees.php
+├── CSDL.sql/             # Migration database
+├── docker/               # Tệp cần cho image PHP
+├── docker-compose.yml
+├── Dockerfile
+├── .env.example
+└── src/
+    ├── admin.php
+    ├── campus-map.js
+    ├── config.php
+    ├── map.php
+    ├── map_data.php
+    ├── map_tree_api.php
+    ├── report.php
+    ├── stats.php
+    ├── trees.php
+    └── assets/
 ```
-
-## Ghi chú triển khai
-
-Không dùng tài khoản MySQL quyền cao hoặc để trống mật khẩu khi triển khai thật. Hãy cấu hình tài khoản có quyền tối thiểu cần thiết, bật HTTPS và không công khai file `.env`.
